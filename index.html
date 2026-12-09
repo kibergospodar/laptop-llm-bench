@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Laptop LLM Bench — local AI speed on laptops and integrated GPUs</title>
+  <meta name="description" content="Community table of llama.cpp speeds on laptops, integrated graphics and CPUs. Add your own machine.">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="wrap">
+    <h1>Laptop LLM Bench</h1>
+    <p class="lede">How fast do local AI models run on <strong>laptops, integrated graphics and plain CPUs</strong>?
+      Every row is a real <code>llama-bench</code> run, submitted by the machine's owner.</p>
+    <nav><a href="#results">Results</a> · <a href="#add">Add your machine</a> · <a id="repo-link" href="#" hidden>GitHub</a></nav>
+  </header>
+
+  <main class="wrap">
+    <section id="results">
+      <div class="explain">
+        <div><b>Writing speed</b> (tg128): how fast the model types its answer, in tokens per second. About 5+ feels readable, 15+ feels quick.</div>
+        <div><b>Reading speed</b> (pp512): how fast it reads your prompt. Matters for long documents.</div>
+      </div>
+
+      <div class="filters">
+        <label>Model <select id="f-model"></select></label>
+        <label>Graphics <select id="f-kind">
+          <option value="">All</option><option value="integrated">Integrated</option>
+          <option value="discrete">Discrete</option><option value="apple">Apple</option><option value="none">CPU only</option>
+        </select></label>
+        <label>Backend <select id="f-backend"><option value="">All</option></select></label>
+        <label>Flash attention <select id="f-fa">
+          <option value="best">Best of on/off</option><option value="">Show both</option><option value="1">On</option><option value="0">Off</option>
+        </select></label>
+        <label class="grow">Search <input id="f-search" type="search" placeholder="e.g. 780M, Iris, M2, DDR5"></label>
+      </div>
+
+      <p id="status" class="muted" aria-live="polite">Loading results…</p>
+      <div class="table-scroll">
+        <table id="table">
+          <thead><tr>
+            <th data-k="device">Device</th>
+            <th data-k="gpu">Graphics</th>
+            <th data-k="ram">Memory</th>
+            <th data-k="backend">Backend</th>
+            <th data-k="flash_attn" title="Flash attention">FA</th>
+            <th data-k="tg128" class="num">Writing t/s</th>
+            <th data-k="pp512" class="num">Reading t/s</th>
+            <th data-k="os">OS / driver</th>
+            <th data-k="date">Date</th>
+            <th data-k="submitter">By</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="add">
+      <h2>Add your machine</h2>
+      <ol class="steps">
+        <li>Download the test model
+          <a href="https://huggingface.co/TheBloke/Llama-2-7B-GGUF/resolve/main/llama-2-7b.Q4_0.gguf">llama-2-7b.Q4_0.gguf</a> (3.8&nbsp;GB)
+          and the newest <a href="https://github.com/ggml-org/llama.cpp/releases">llama.cpp release</a>
+          (Windows: the <code>win-vulkan-x64</code> zip; Mac: <code>macos-arm64</code>).</li>
+        <li>In the unzipped folder, run:
+          <pre><code>llama-bench -m PATH\TO\llama-2-7b.Q4_0.gguf -ngl 100 -fa 0,1</code></pre>
+          (Windows PowerShell: start with <code>.\llama-bench.exe</code>. No GPU? use <code>-ngl 0</code>.)</li>
+        <li>Paste <b>everything</b> it printed below, fill in your machine, and press <b>Make my rows</b>.</li>
+      </ol>
+
+      <form id="maker" class="maker" autocomplete="off">
+        <label class="full">llama-bench output
+          <textarea id="m-output" rows="9" spellcheck="false" placeholder="Paste the whole output here, including the 'build:' line"></textarea>
+        </label>
+        <label>Your GitHub username <input id="m-submitter" required></label>
+        <label>Laptop / device model <input id="m-device" placeholder="e.g. Lenovo IdeaPad 5 14ALC7" required></label>
+        <label>CPU <input id="m-cpu" placeholder="e.g. AMD Ryzen 5 7530U" required></label>
+        <label>Graphics (filled from output) <input id="m-gpu" required></label>
+        <label>Graphics type <select id="m-kind">
+          <option value="integrated">Integrated (built into the CPU)</option>
+          <option value="discrete">Discrete (separate graphics card)</option>
+          <option value="apple">Apple M-series</option>
+          <option value="none">None — CPU only</option>
+        </select></label>
+        <label>RAM (GB) <input id="m-ram" inputmode="decimal" placeholder="16" required></label>
+        <label>RAM type <select id="m-ramtype"><option value="">— choose —</option></select></label>
+        <label>RAM speed (MT/s) <input id="m-mts" inputmode="numeric" placeholder="3200"></label>
+        <label>RAM channels <select id="m-channels">
+          <option value="">Don't know</option><option>1</option><option selected>2</option><option>4</option><option>8</option>
+        </select></label>
+        <label>Operating system <input id="m-os" placeholder="e.g. Windows 11 24H2" required></label>
+        <label>Driver (filled from output) <input id="m-driver" placeholder="e.g. AMD Adrenalin 25.11.1"></label>
+        <label class="full">Notes (optional) <input id="m-notes" maxlength="200" placeholder="e.g. plugged in, performance mode"></label>
+        <div class="full actions"><button type="submit">Make my rows</button></div>
+      </form>
+      <p class="hint muted">Where's my RAM speed? Windows: Task Manager → Performance → Memory → "Speed". RAM type is on your laptop's spec page.</p>
+
+      <div id="m-result" hidden>
+        <p id="m-problems" class="problems"></p>
+        <label class="full">Your rows — add these lines at the end of <code>data/results.csv</code>
+          <textarea id="m-rows" rows="3" readonly spellcheck="false"></textarea>
+        </label>
+        <div class="actions">
+          <button type="button" id="m-copy">Copy rows</button>
+          <a id="m-edit" class="button" target="_blank" rel="noopener" hidden>Open the data file on GitHub ↗</a>
+        </div>
+        <p class="muted">On GitHub: click the pencil (Edit) → paste at the end → <b>Commit changes…</b> →
+          <b>Propose changes</b> → <b>Create pull request</b>, and paste the full llama-bench output in the description.
+          Full guide: <a id="contrib-link" href="CONTRIBUTING.md">CONTRIBUTING.md</a>.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap muted">
+    Data: CC0 (public domain). Code: MIT. Test model and command match the
+    <a href="https://github.com/ggml-org/llama.cpp/discussions/10879">llama.cpp Vulkan scoreboard</a>, so results are comparable.
+  </footer>
+</body>
+</html>

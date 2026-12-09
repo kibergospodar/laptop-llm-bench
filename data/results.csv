@@ -1,0 +1,1 @@
+date,submitter,device,cpu,gpu,gpu_kind,ram_gb,ram_type,ram_mts,ram_channels,os,backend,driver,llama_build,model,ngl,flash_attn,pp512,tg128,notes
